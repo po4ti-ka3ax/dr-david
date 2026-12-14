@@ -161,9 +161,22 @@ section.chapter{padding:110px 20px;max-width:1080px;margin:0 auto}
 .frag.vid2{cursor:pointer;position:relative}
 .frag.vid2 video{aspect-ratio:16/9;object-fit:cover;background:#000}
 .frag.vid2>.snd{position:absolute;top:12px;right:12px;font-family:var(--sc);font-size:11px;letter-spacing:.2em;background:rgba(0,0,0,.6);color:var(--gold-l);padding:3px 10px}
-#sound{position:fixed;top:14px;right:14px;z-index:40;background:rgba(10,9,7,.7);border:1px solid var(--line);color:var(--gold-l);font-family:var(--sc);letter-spacing:.18em;font-size:12px;padding:9px 14px;cursor:pointer;display:none;backdrop-filter:blur(4px);min-height:40px}
-#sound.on{display:block}
-#sound:hover{border-color:var(--gold)}
+#soundbox{position:fixed;top:14px;right:14px;z-index:40;display:none;align-items:center;gap:10px;background:rgba(10,9,7,.75);border:1px solid var(--line);padding:4px 12px 4px 4px;backdrop-filter:blur(4px)}
+#soundbox.on{display:flex}
+#sound{background:none;border:none;color:var(--gold-l);font-family:var(--sc);letter-spacing:.18em;font-size:12px;padding:9px 10px;cursor:pointer;min-height:40px;white-space:nowrap}
+#vol{-webkit-appearance:none;appearance:none;width:110px;height:2px;background:linear-gradient(90deg,var(--gold) var(--p,35%),rgba(200,168,94,.25) var(--p,35%));outline:none;cursor:pointer}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;transform:rotate(45deg);background:var(--gold-l);border:none;box-shadow:0 0 8px rgba(236,217,160,.6)}
+#vol::-moz-range-thumb{width:12px;height:12px;border-radius:0;transform:rotate(45deg);background:var(--gold-l);border:none}
+#vol:focus-visible{outline:1px solid var(--gold-l);outline-offset:6px}
+#vp{font-family:var(--sc);font-size:12px;color:var(--dim);min-width:30px;text-align:right}
+.song{display:flex;align-items:center;gap:10px;margin:0 auto 22px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--gold-l);font-family:var(--sc);letter-spacing:.12em;font-size:14px;padding:8px 16px;min-height:40px;cursor:pointer;transition:border-color .3s}
+.song:hover{border-color:var(--gold)}
+.song .eq{display:flex;gap:2px;align-items:flex-end;height:14px}
+.song .eq i{width:3px;height:4px;background:var(--gold);display:block}
+.song.playing .eq i{animation:eq .9s ease-in-out infinite}
+.song.playing .eq i:nth-child(2){animation-delay:.2s}.song.playing .eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{50%{height:14px}}
+#sound:hover{color:#fff}
 .play.route .caption{opacity:1}
 
 /* fragments */
@@ -244,7 +257,8 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:30px 0 50px;fon
   .banner span{white-space:normal;text-align:center;padding:0 16px;font-size:clamp(24px,7.4vw,40px);line-height:1.1}
   .finale{min-height:70vh}
   #lb{padding:12px}
-  #sound{top:auto;bottom:14px;right:14px}
+  #soundbox{top:auto;bottom:14px;right:14px}
+  #vol{width:90px}
   body{font-size:18px}
   .stage{padding:22px}
   .match,.chatwrap,.lvl{grid-template-columns:1fr}
@@ -276,7 +290,7 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:30px 0 50px;fon
 </div>
 <div class="banner" id="banner"><span id="bannerText">Благодать обретена</span></div>
 
-<button id="sound" aria-pressed="true">♪ Звук: вкл</button>
+<div id="soundbox"><button id="sound" aria-pressed="true">♪ Звук: вкл</button><input type="range" id="vol" min="0" max="100" value="35" aria-label="Громкость"><span id="vp">35%</span></div>
 <main>
   <!-- HERO -->
   <header class="hero">
@@ -464,8 +478,9 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:30px 0 50px;fon
   <!-- LETTER -->
   <section class="chapter">
     <div class="ch-head rv"><div class="no sc">Послание</div><h2 style="margin-top:10px">Найдено у места благодати</h2></div>
-    <div class="letter rv">
+    <div class="letter rv" id="letter">
       <div class="seal">♥</div>
+      <button class="song" id="songBtn" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span><span id="songLbl">Lit — Yeah Yeah Yeah</span></button>
       <div class="from sc">Давиду · лично в руки</div>
       <div class="body">йопи-йоу, с днём рождения, любимый мой❤️!)
 Пусть всё как всегда заебись будет, здоровья там, туда-сюда
@@ -507,10 +522,11 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:30px 0 50px;fon
 
 
   /* ---------- звук: синтез в духе Elden Ring; свои файлы можно положить в /sounds ---------- */
+  let VOL=.35;try{const sv=localStorage.getItem('vol');if(sv!==null)VOL=+sv}catch(e){}
   let AC=null,master=null,rev=null,soundOn=true,amb=null;const buf={};
   const FILES={grace:'sounds/grace.mp3',levelup:'sounds/levelup.mp3',victory:'sounds/victory.mp3',ambient:'sounds/ambient.mp3'};
   function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-    master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);
+    master=AC.createGain();master.gain.value=VOL;master.connect(AC.destination);
     rev=AC.createConvolver();const L=AC.sampleRate*3.8,ir=AC.createBuffer(2,L,AC.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
     rev.buffer=ir;const rg=AC.createGain();rg.gain.value=.55;rev.connect(rg);rg.connect(master);
@@ -539,13 +555,30 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:30px 0 50px;fon
       [55,82.4,110,164.8].forEach((f,i)=>{const o=AC.createOscillator();o.type=i%2?'triangle':'sawtooth';o.frequency.value=f;o.detune.value=(i-1.5)*4;const og=AC.createGain();og.gain.value=i<2?.5:.25;o.connect(og);og.connect(lp);o.start();nodes.push(o)})}
     amb={g,nodes}}
   function stopAmb(){if(!amb)return;const a=amb;amb=null;a.g.gain.cancelScheduledValues(AC.currentTime);a.g.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>a.nodes.forEach(n=>{try{n.stop()}catch(e){}}),2000)}
-  const sb=$('#sound');sb.addEventListener('click',()=>{soundOn=!soundOn;sb.textContent=soundOn?'♪ Звук: вкл':'♪ Звук: выкл';sb.setAttribute('aria-pressed',soundOn);if(soundOn){initAudio();AC.resume();startAmb();sfx('chime')}else stopAmb()});
+  /* песня у письма */
+  const song=new Audio('audio/song.mp3');song.preload='none';let songStarted=false,songWanted=false,fadeT=null;
+  const songBtn=$('#songBtn');
+  function songUI(){const p=!song.paused;songBtn.classList.toggle('playing',p);songBtn.setAttribute('aria-pressed',p);$('#songLbl').textContent=p?'Lit — Yeah Yeah Yeah':(songStarted?'▶ Lit — Yeah Yeah Yeah':'▶ Включить песню')}
+  function fadeTo(v,ms,done){clearInterval(fadeT);const from=song.volume,st=performance.now();fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-st)/ms);song.volume=from+(v-from)*k;if(k>=1){clearInterval(fadeT);done&&done()}},50)}
+  function playSong(){songWanted=true;song.volume=0;const p=song.play();(p&&p.catch?p:Promise.resolve()).then(()=>{songStarted=true;fadeTo(VOL,3000);if(AC)stopAmb();songUI()}).catch(()=>songUI())}
+  function pauseSong(){songWanted=false;fadeTo(0,600,()=>{song.pause();songUI()})}
+  song.addEventListener('ended',()=>{songWanted=false;songUI()});
+  songBtn.addEventListener('click',()=>song.paused?playSong():pauseSong());
+  songUI();
+  const vol=$('#vol');
+  function setVol(v){VOL=v;vol.value=Math.round(v*100);vol.style.setProperty('--p',vol.value+'%');$('#vp').textContent=vol.value+'%';
+    if(master)master.gain.setTargetAtTime(VOL,AC.currentTime,.05);if(!song.paused){clearInterval(fadeT);song.volume=VOL}
+    try{localStorage.setItem('vol',VOL)}catch(e){}}
+  vol.addEventListener('input',()=>setVol(vol.value/100));setVol(VOL);
+  new IntersectionObserver(es=>{if(es[0].isIntersecting&&!songStarted&&soundOn)playSong()},{threshold:.3}).observe($('#letter'));
+  const sb=$('#sound');sb.addEventListener('click',()=>{soundOn=!soundOn;sb.textContent=soundOn?'♪ Звук: вкл':'♪ Звук: выкл';sb.setAttribute('aria-pressed',soundOn);
+    if(soundOn){initAudio();AC.resume();if(songStarted&&!song.ended)playSong();else startAmb();sfx('chime')}else{stopAmb();if(!song.paused){song.pause();songUI()}}});
 
   /* banner */
   function banner(txt){const b=$('#banner');$('#bannerText').textContent=txt;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');boost=6}
 
   /* gate */
-  $('#touch').addEventListener('click',()=>{initAudio();sfx('grace');setTimeout(startAmb,1500);$('#sound').classList.add('on');$('#gate').classList.add('gone');document.body.classList.remove('locked');banner('Благодать обретена');
+  $('#touch').addEventListener('click',()=>{initAudio();sfx('grace');setTimeout(startAmb,1500);$('#soundbox').classList.add('on');$('#gate').classList.add('gone');document.body.classList.remove('locked');banner('Благодать обретена');
     setTimeout(()=>document.querySelectorAll('.hero .rv').forEach((e,i)=>setTimeout(()=>e.classList.add('in'),i*220)),900)});
   $('#again').addEventListener('click',()=>{banner('Девятнадцать покорено');sfx('victory')});
 
@@ -614,7 +647,7 @@ footer{text-align:center;color:var(--dim);font-size:14px;padding:30px 0 50px;fon
   document.querySelectorAll('.frag.vid2').forEach(f=>{const vv=f.querySelector('video'),lab=f.querySelector('.snd');if(!lab)return;f.addEventListener('click',()=>{vv.muted=!vv.muted;if(!vv.muted){vv.currentTime=0;vv.play()}lab.textContent=vv.muted?'Нажми для звука':'Звук включён'})});
 
   /* finale banner once */
-  let fin=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!fin){fin=true;setTimeout(()=>{banner('Девятнадцать покорено');sfx('victory')},900)}},{threshold:.6}).observe($('#finale'));
+  let fin=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!fin){fin=true;setTimeout(()=>{banner('Девятнадцать покорено');if(song.paused)sfx('victory')},900)}},{threshold:.6}).observe($('#finale'));
 })();
 </script>
 </body>
